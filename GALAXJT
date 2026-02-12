@@ -1,0 +1,251 @@
+<html lang="es"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="ancho=ancho-del-dispositivo, escala-inicial=1, escala-máxima=1, escalable-por-el-usuario=no">
+  <title>Galaxia para ti</title>
+  <meta name="description" content="Galaxia interactiva de frases de cariño 💘">
+  <meta property="og:title" content="Galaxia para ti">
+  <meta property="og:description" content="Una galaxia interactiva con palabras de cariño 💖">
+  <meta propiedad="og:image" content="og-cover.png">
+  <link rel="icono" tipo="imagen/png" href="favicon.png">
+  <estilo>
+    html, cuerpo {margen: 0; altura: 100%; fondo: #000; desbordamiento: oculto}
+    #galaxy-canvas{posición:fija;recuadro:0;ancho:100%;alto:100%;pantalla:bloque;acción táctil:ninguna}
+    .attribution{posición:fija;izquierda:10px;abajo:10px;tamaño de fuente:11px;color:#b9a0ff;opacidad:.8;fondo:rgba(0,0,0,.35);relleno:6px 8px;radio del borde:8px}
+    .player{posición:fija;izquierda:10px;derecha:10px;abajo:10px;pantalla:flexible;espacio:8px;alinear-elementos:centro;
+             fondo:rgba(20,15,35,.35);borde:1px sólido rgba(255,255,255,.12);radio del borde:12px;relleno:8px;
+             filtro de fondo: desenfoque (6px); - filtro de fondo webkit: desenfoque (6px); color: #fff; familia de fuentes: - sistema apple, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvética, Arial}
+    botón .player{relleno:8px 12px;radio del borde:10px;borde:1px sólido rgba(255,255,255,.2);fondo:rgba(255,255,255,.08);color:#fff}
+    .player input[tipo=archivo]{mostrar:ninguno}
+    .pill{posición:fija;superior:10px;izquierda:50%;transformar:translateX(-50%);relleno:6px 12px;radio del borde:999px;
+          fondo:rgba(255,255,255,.08);borde:1px sólido rgba(255,255,255,.18);color:#fff;fuente:12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial}
+    .error{posición:fija;recuadro:automático 10px 70px 10px;fondo:#260015;color:#ffd9f7;borde:1px sólido #ff8ae5;radio del borde:10px;relleno:10px;fuente:12px interfaz de usuario del sistema;pantalla:ninguna;}
+  </estilo>
+  <!-- Compilación heredada sin módulos de Three.js + OrbitControls (r128, super estable) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</cabeza>
+<cuerpo>
+<canvas id="galaxy-canvas" width="1920" height="868" style="ancho: 1536px; alto: 695px;"></canvas>
+<div class="pill">Te Amo Mucho mi princesa ANA R💙</div>
+<div class="attribution">Base: tlanex · Adaptación para Jotab 💫</div>
+<div id="err" class="error"></div>
+
+<div class="jugador">
+  ▶︎
+  <span style="font-size:12px;opacity:.9">Elije tu cancion <b>cancion.mp3</b>Detalles Mr<b>💙🌹♥️</b> (Reproductor Mr”)</span>
+  <tipo de entrada="archivo" id="pickFile" aceptar="audio/*">
+  <button id="pickBtn">Elegir canción</button>
+  <audio id="audio" preload="none">
+    <fuente src="ahi_estabas_tu.mp3" tipo="audio/mpeg">
+  </audio>
+</div>
+
+<canvas id="fx" style="posición: fija; recuadro: 0px; eventos de puntero: ninguno; ancho: 982px; alto: 695px;" ancho="1227" alto="868"></canvas>
+
+<guión>
+(función(){
+constante err = document.getElementById('err');
+función showError(msg){ err.textContent = msg; err.style.display='block'; }
+
+// ====== AUDIO ======
+constante audio = document.getElementById('audio');
+constante playBtn = document.getElementById('playBtn');
+constante pickBtn = document.getElementById('pickBtn');
+constante pickFile = document.getElementById('pickFile');
+
+botónReproducir.onclick = async () => {
+  intente { if (audio.paused) { espere audio.play(); playBtn.textContent='⏸︎'; } más { audio.pausa(); playBtn.textContent='▶︎'; } }
+  catch(e){ showError('Si no suena, toca “Elegir canción” y selecciona tu MP3.'); }
+};
+pickBtn.onclick = () => pickFile.click();
+pickFile.onchange = () => {
+  si (pickFile.files && pickFile.files[0]) {
+    constante url = URL.createObjectURL(pickFile.files[0]);
+    audio.src = url; audio.play().then(()=> playBtn.textContent='⏸︎').catch(()=>{});
+  }
+};
+
+// ====== COMPROBACIÓN WEBGL ======
+intentar {
+  const test = document.createElement('canvas').getContext('webgl') || document.createElement('canvas').getContext('experimental-webgl');
+  if(!test) throw new Error('Tu navegador no tiene WebGL activo');
+} catch(e) { showError('WebGL parece desactivado. Prueba con Chrome/Edge/Firefox, o habilita la aceleración por hardware.'); devolver; }
+
+// ====== TRES.JS GALAXIA ======
+intentar {
+// Configuración
+constante canvas = document.getElementById('galaxy-canvas');
+const renderer = new TRES.WebGLRenderer({ lienzo, antialias:true, alpha:false });
+renderer.setPixelRatio(Math.min(2, ventana.devicePixelRatio||1));
+renderer.setSize(ventana.anchointerior, ventana.altointerior);
+renderer.outputEncoding = TRES.sRGBEncoding;
+
+const escena = new TRES.Scene();
+constante cámara = nueva TRES.PerspectivaCámara(75, ventana.anchointerior/ventana.altointerior, 0.1, 2000);
+const controles = nuevos TRES.OrbitControls(cámara, renderer.domElement);
+controles.enableDamping = verdadero; controles.dampingFactor = 0.06;
+controles.minDistance = 10; controles.maxDistance = 220;
+controles.objetivo.set(0,0,0);
+
+// Cámara predeterminada
+función setCam(){
+  constante w = ventana.anchointerior, h = ventana.altointerior;
+  constante isMobile = w < 768 || w < h;
+  cámara.fov = isMobile ? 90 : 75;
+  cámara.posición.set(0, esMóvil? 26 : 22, esMóvil? 110 : 75);
+  cámara.updateProjectionMatrix(); controles.update();
+} establecerCam();
+
+// ---------- Textura de campo de estrellas más bonita (brillo suave + variedad) ----------
+función makePrettyStarTexture(tamaño=1024, conteo=2000) {
+  const c = document.createElement('canvas'); c.width = c.height = tamaño;
+  constante g = c.getContext('2d');
+  // Fondo de nebulosa sutil (radial púrpura muy oscuro)
+  const r = tamaño/2;
+  constante bg = g.createRadialGradient(r,r, r*0.2, r,r, r);
+  bg.addColorStop(0,'#050010');
+  bg.addColorStop(1,'#000000');
+  g.fillStyle = bg; g.fillRect(0,0,tamaño,tamaño);
+
+  para (sea i=0;i<count;i++) {
+    const x = Math.random()*tamaño, y = Math.random()*tamaño;
+    const base = Math.random()*0.7 + 0.3; // brillo
+    constante brillo = g.createRadialGradient(x,y,0, x,y, Math.random()*2.2+1.6);
+    // Inclinación de color hacia lila/azul
+    constante huePick = Math.random();
+    sea ​​colInner = 'rgba(255,255,255,'+(0.65*base)+')';
+    sea ​​colOuter = 'rgba(180,190,255,'+(0.12*base)+')';
+    si (huePick < 0.25) { colOuter = 'rgba(255,180,240,'+(0.12*base)+')'; }
+    resplandor.addColorStop(0, colInner);
+    resplandor.addColorStop(1, colOuter);
+    g.fillStyle = resplandor; g.beginPath(); g.arc(x,y, Math.random()*1.2+0.6, 0, Math.PI*2); g.fill();
+  }
+  devuelve nuevo TRES.CanvasTexture(c);
+}
+
+const bgGeo = nuevo TRES.SphereGeometry(600, 64, 64);
+constante starTex = makePrettyStarTexture(1024, 2600);
+starTex.wrapS = starTex.wrapT = TRES.RepeatWrapping;
+const bg = new TRES.Mesh(bgGeo, new TRES.MeshBasicMaterial({ mapa: starTex, lado: TRES.BackSide, transparente:falso, opacidad:0.85 }));
+escena.add(bg);
+
+// Galaxia
+const galaxia = nuevo TRES.Grupo(); escena.add(galaxia);
+frases const = ["Pinchecha ✨", " Hermosa 💛", "Mi Bebe", "Mi Cielito 🌌", "Hermosota ✨", "Mi Infinita ♾️", "Mi Todo", "Me Encantas 🥰", "Perla 💫", "Te Amo💛", "Mi Canción Favorita 🎶", "Unica 😊", "Mi Reina 👑", "Mi Amor", "Mi Mundo", "Mi Luz 🌠", "Mi Niña", "Mi Tesoro💛", "Mi Paz", "Mi Eterna", "Mi Sueño", "Mi Pensamiento Favorito", "Mi Bombom", "Mi Diosa", "Te Amo Infinitamente ♾️"];
+const phraseCount = Math.max(frases.length * 6, 180);
+brazos constantes = 5, radio = 82, maxH = 22;
+
+función makeTextTexture(texto, tamaño=48){
+  const c=document.createElement('canvas'); c.ancho=1024; c.alto=128;
+  constante g=c.getContext('2d'); g.clearRect(0,0,c.ancho,c.alto);
+  g.font='800 '+tamaño+'px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial';
+  g.textAlign='centro'; g.textBaseline='medio';
+  g.shadowColor='rgba(210,140,255,0.95)'; g.shadowBlur=24;
+  g.fillStyle='rgba(255,240,255,0.98)'; g.fillText(texto,c.ancho/2,c.alto/2);
+  devuelve nuevo TRES.CanvasTexture(c);
+}
+
+para(let i=0;i<phraseCount;i++){ const texto = frases[i%phrases.length];
+  const tex=makeTextTexture(texto,48);
+  const spr=new TRES.Sprite(new TRES.SpriteMaterial({ mapa:tex, transparente:verdadero, profundidadEscribir:falso }));
+  spr.isPhrase=verdadero;
+  constante por brazo = conteoDeFrases/brazos; constante ang = (i%porBrazo)*(Math.PI*2/porBrazo);
+  constante armAng=Math.floor(i/porArm)*(Math.PI*2/brazos);
+  constante dist=Math.pow(i/phraseCount,0.72)*radio;
+  constante espesor=Math.pow(1-(dist/radio),2);
+  constante x=Math.cos(ang+armAng)*dist, z=Math.sin(ang+armAng)*dist, y=(Math.random()-0.5)*maxH*espesor*.9;
+  spr.position.set(x,y,z); spr.scale.set(20,2.6,1); galaxia.add(spr);
+}
+
+// Estrellas de la galaxia (manténgalas sutiles)
+constante starCount=8000, geom=nuevo TRES.BufferGeometry(), pos=nuevo Float32Array(starCount*3);
+para (dejar i=0;i<starCount;i++){ const ang=Math.random()*Math.PI*2, dist=Math.random()*radio*1.15;
+  constante y=(Math.random()-0.5)*36*Math.pow(1-Math.min(dist,radio)/radio,1.5);
+  pos[i*3]=Math.cos(ang)*dist; pos[yo*3+1]=y; pos[i*3+2]=Math.sin(ang)*dist; }
+geom.setAttribute('posición', nuevo TRES.BufferAttribute(pos,3));
+galaxy.add(new TRES.Puntos(geom, new TRES.PuntosMaterial({ color:0xffffff, tamaño:0.28, transparente:verdadero, opacidad:0.65, mezcla:TRES.AdditiveBlending })));
+
+// Agujero negro (núcleo 3D + anillo + halo brillante extendido)
+constante coreR=12;
+const coreTexCanvas=document.createElement('canvas'); coreTexCanvas.width=coreTexCanvas.height=256;
+constante cg=coreTexCanvas.getContext('2d'); constante grd=cg.createRadialGradient(128,128,10,128,128,128);
+grd.addColorStop(0,'#140018'); grd.addColorStop(0.6,'#090012'); grd.addColorStop(1,'#000'); cg.fillStyle=grd; cg.arc(128,128,128,0,Math.PI*2); cg.fill();
+const core=new TRES.Malla(new TRES.EsferaGeometría(núcleoR,64,64), new TRES.MallaMaterialBásico({ mapa:new TRES.TexturaDeCanvas(núcleoTexCanvas) }));
+core.renderOrder=1; escena.add(núcleo);
+
+const photonRing=new TRES.Mesh(new TRES.RingGeometry(coreR*1.05, coreR*1.18, 128), new TRES.MeshBasicMaterial({ color:0xEAAEFF, transparente:verdadero, opacidad:0.95, lado:TRES.DoubleSide }));
+photonRing.rotation.x=-Math.PI/2; photonRing.renderOrder=0.5; escena.add(photonRing);
+
+función makeHaloTexture(tamaño=1024, interior=0.45){
+  const c=document.createElement('canvas'); c.width=c.height=tamaño; const g=c.getContext('2d'); const r=tamaño/2;
+  const grd=g.createRadialGradient(r,r,r*interior, r,r,r);
+  // colores más brillantes y claros
+  grd.addColorStop(0.0,'rgba(255,200,240,0.45)');
+  grd.addColorStop(0.35,'rgba(220,180,255,0.35)');
+  grd.addColorStop(0.7,'rgba(160,200,255,0.28)');
+  grd.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=grd; g.fillRect(0,0,tamaño,tamaño); const tex=new TRES.CanvasTexture(c); tex.needsUpdate=true; return tex;
+}
+const haloPlane=new TRES.Mesh(new TRES.PlaneGeometry(320,320), new TRES.MeshBasicMaterial({ map:makeHaloTexture(1024,0.45), transparent:true, DepthWrite:false, blending:TRES.AdditiveBlending, opacity:0.9 }));
+haloPlane.rotation.x=-Math.PI/2; haloPlane.renderOrder=0.2; escena.add(haloPlane);
+
+// Brillo sutil (textura de fondo animada desplazada)
+sea ​​tw = 0;
+función animar(){
+  requestAnimationFrame(animar);
+  constante t = rendimiento.ahora()*0.001;
+  dos = (dos + 0,0003) % 1;
+  starTex.offset.set(tw, 0); // pequeña deriva
+  galaxia.rotación.y = t * 0.05;
+  núcleo.rotación.y = t * 0.12;
+  photonRing.rotation.z = t * 0.18;
+  haloPlane.rotación.z = t * 0.02;
+  controles.update();
+  renderer.render(escena, cámara);
+} animar();
+
+// ====== SUPERPOSICIÓN DE CORAZONES (doble toque/clic) ======
+constante fx = documento.getElementById('fx');
+constante ctx2 = fx.getContext('2d');
+función resizeFx(){
+  fx.width = Math.floor(ancho interior * Math.min(2, ventana.dispositivoPixelRatio||1));
+  fx.height = Math.floor(innerHeight * Math.min(2, ventana.devicePixelRatio||1));
+  fx.style.width = ancho interior + 'px';
+  fx.style.height = alturaInterior + 'px';
+}
+addEventListener('resize', resizeFx); resizeFx();
+constante DPR = Math.min(2, ventana.devicePixelRatio || 1);
+const corazones = [];
+función spawnHearts(x,y,n=20){
+  x *= DPR; y *= DPR;
+  para(sea i=0;i<n;i++){ const a=Math.random()*Math.PI*2;
+    corazones.push({x,y,vx:Math.cos(a)*(0.6+Math.random()*0.8),vy:-(0.8+Math.random()*1.2),vida:1,tamaño:10+Math.random()*16});
+  }
+}
+función drawHeart(x,y,tamaño){
+  const s=tamaño; ctx2.save(); ctx2.translate(x,y);
+  ctx2.beginPath(); ctx2.moveTo(0,-0.25*s);
+  ctx2.bezierCurveTo(.5*s,-.9*s,1.4*s,-.1*s,0,.9*s);
+  ctx2.bezierCurveTo(-1.4*s,-.1*s,-.5*s,-.9*s,0,-.25*s);
+  constante g=ctx2.createRadialGradient(0,0,0,0,0,s);
+  g.addColorStop(0,'rgba(255,190,220,.95)'); g.addColorStop(1,'rgba(255,90,160,0)');
+  ctx2.fillStyle=g; ctx2.fill(); ctx2.restore();
+}
+deje que lastTap=0;
+addEventListener('click', (e)=>{ const now=performance.now(); if(now-lastTap<320) spawnHearts(e.clientX,e.clientY,20); lastTap=now; }, {pasivo:verdadero});
+addEventListener('touchend', (e)=>{ const now=performance.now(); const t=e.changedTouches&&e.changedTouches[0]; if(now-lastTap<320&&t) spawnHearts(t.clientX,t.clientY,20); lastTap=now; }, {pasivo:verdadero});
+
+función loopFx(){
+  ctx2.clearRect(0,0,fx.ancho,fx.alto);
+  para(dejar i=corazones.longitud-1;i>=0;i--){ const h=corazones[i]; h.x+=h.vx; h.y+=h.vy; h.vy-=0.02; h.vida-=0.015;
+    ctx2.globalAlpha=Math.max(0,h.vida); dibujarCorazon(hx,hy,h.tamaño); ctx2.globalAlpha=1; si(h.vida<=0) corazones.empalmar(i,1);
+  }
+  solicitudAnimationFrame(loopFx);
+} loopFx();
+
+} catch(e) { showError('Error cargando la galaxia: '+e.message); consola.error(e); }
+})();
+</script>
+
+
+</cuerpo></html>
